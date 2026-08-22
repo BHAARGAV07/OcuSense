@@ -10,6 +10,7 @@ import '../track/habits_screen.dart';
 import '../track/eye_rubbing_screen.dart';
 import '../insights/triggers_screen.dart';
 import '../check_eyes/eye_check_flow_screen.dart';
+import '../../services/notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -24,8 +25,18 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadDashboardData();
-      Provider.of<PatientProvider>(context, listen: false).fetchProfile();
+      _scheduleReminders();
     });
+  }
+
+  Future<void> _scheduleReminders() async {
+    final patientProvider = context.read<PatientProvider>();
+    await patientProvider.fetchProfile();
+    final granted = await NotificationService().requestPermission();
+    if (!granted || !mounted) return;
+    await NotificationService().scheduleDailyReminders(
+      patientProvider.profile?.displayName ?? 'there',
+    );
   }
 
   Future<void> _loadDashboardData() async {
